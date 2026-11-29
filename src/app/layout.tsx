@@ -3,7 +3,6 @@ import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google"
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { AdScripts } from "@/components/AdScripts";
 import { getLeagues } from "@/services/news-service";
 
 const serif = Newsreader({
@@ -50,7 +49,16 @@ export default async function RootLayout({
           {children}
         </main>
         <Footer siteName={siteName} leagues={leagues} />
-        <AdScripts />
+        <script
+          data-cfasync="false"
+          async
+          src="https://afders.org/1/6c83601b4b7b45c9e59946b0955d0aa5"
+        />
+        <script
+          data-cfasync="false"
+          async
+          src="https://bicea.org/14/c39dc8cc18507cfb03feca970b5ce275"
+        />
       </body>
     </html>
   );
