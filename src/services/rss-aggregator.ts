@@ -127,7 +127,7 @@ export async function runRssAggregation(): Promise<{
           sourceUrl: item.link,
           sourceUrlHash: urlHash,
           leagueId: src.defaultLeagueId,
-          status: src.autoPublish ? "published" : "draft",
+          status: "draft",
           isHeadline: false,
           publishedAt: item.publishedAt,
         });

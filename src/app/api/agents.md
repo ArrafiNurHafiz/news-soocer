@@ -8,7 +8,9 @@ Route Handlers Next.js (Serverless) untuk API publik, Admin CMS, Vercel Cron, da
 - `/PRD.md` (FR-003, FR-005, FR-006, FR-007, FR-008)
 - `/docs/arsitektur/arsitektur.json`
 ## Interface
-- `GET /api/v1/agent/candidates` (Bearer `AGENT_API_KEY`)
+- `GET /api/v1/agent/candidates` (Bearer `AGENT_API_KEY`):
+  - Response: `{ ok: true, count, candidates: [...], context?: { top_standings, upcoming_matches, recent_results } }`
+  - `context` berisi 5 besar klasemen per liga, 5 jadwal mendatang terdekat, dan 5 hasil pertandingan terakhir untuk memperkaya caption bot FB.
 - `POST /api/v1/agent/articles` (Bearer `AGENT_API_KEY`) — publish artikel dari AI Agent (`hermes-wb`):
   - Header: `Authorization: Bearer <AGENT_API_KEY>`, `Content-Type: application/json`
   - Body: `{ title (5..200), excerpt (10..500), content (>=20, HTML/teks), imageUrl? (URL), sourceUrl? (URL), status?: "published" }`

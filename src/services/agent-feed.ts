@@ -1,5 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import type { StandingRow } from "@/db/schema";
+import { getMatches, type MatchView } from "@/services/match-service";
 
 export interface AgentCandidate {
   id: string;
@@ -10,6 +12,12 @@ export interface AgentCandidate {
   image_url: string | null;
   league: string;
   fetched_at: string;
+}
+
+export interface AgentContext {
+  top_standings: Array<{ league: string; slug: string; top5: StandingRow[] }>;
+  upcoming_matches: MatchView[];
+  recent_results: MatchView[];
 }
 
 function escapeXml(value: string): string {
@@ -55,6 +63,50 @@ export async function getAgentCandidates(limit = 10): Promise<AgentCandidate[]> 
     league: row.leagueName ?? "Sepakbola",
     fetched_at: row.publishedAt.toISOString(),
   }));
+}
+
+export async function getAgentMatchContext(): Promise<AgentContext> {
+  const db = getDb();
+  if (!db) {
+    return { top_standings: [], upcoming_matches: [], recent_results: [] };
+  }
+
+  const [standingRows, allMatches] = await Promise.all([
+    db
+      .select({
+        league: schema.leagues.name,
+        slug: schema.leagues.slug,
+        payloadJson: schema.standingsCache.payloadJson,
+      })
+      .from(schema.standingsCache)
+      .innerJoin(schema.leagues, eq(schema.standingsCache.leagueId, schema.leagues.id))
+      .orderBy(desc(schema.standingsCache.updatedAt)),
+    getMatches(),
+  ]);
+
+  const seenSlugs = new Set<string>();
+  const top_standings: AgentContext["top_standings"] = [];
+  for (const row of standingRows) {
+    if (seenSlugs.has(row.slug)) continue;
+    seenSlugs.add(row.slug);
+    top_standings.push({
+      league: row.league,
+      slug: row.slug,
+      top5: row.payloadJson.slice(0, 5),
+    });
+  }
+
+  const upcoming_matches = allMatches
+    .filter((m) => m.status === "SCHEDULED")
+    .sort((a, b) => Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt))
+    .slice(0, 5);
+
+  const recent_results = allMatches
+    .filter((m) => m.status === "FINISHED")
+    .sort((a, b) => Date.parse(b.kickoffAt) - Date.parse(a.kickoffAt))
+    .slice(0, 5);
+
+  return { top_standings, upcoming_matches, recent_results };
 }
 
 export function buildRssXml(

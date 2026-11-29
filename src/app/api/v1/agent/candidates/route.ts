@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAgentApiKey } from "@/lib/auth/guards";
-import { getAgentCandidates } from "@/services/agent-feed";
+import { getAgentCandidates, getAgentMatchContext } from "@/services/agent-feed";
 
 export async function GET(req: NextRequest) {
   if (!verifyAgentApiKey(req.headers.get("authorization"))) {
@@ -12,11 +12,16 @@ export async function GET(req: NextRequest) {
 
   const limitParam = Number(req.nextUrl.searchParams.get("limit") ?? "10");
   const limit = Number.isFinite(limitParam) ? limitParam : 10;
-  const candidates = await getAgentCandidates(limit);
+
+  const [candidates, context] = await Promise.all([
+    getAgentCandidates(limit),
+    getAgentMatchContext(),
+  ]);
 
   return NextResponse.json({
     ok: true,
     count: candidates.length,
     candidates,
+    context,
   });
 }

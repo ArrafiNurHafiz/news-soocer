@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { verifyAgentApiKey, verifyCronSecret } from "@/lib/auth/guards";
-import { buildRssXml, getAgentCandidates } from "@/services/agent-feed";
+import { buildRssXml, getAgentCandidates, getAgentMatchContext } from "@/services/agent-feed";
 
 describe("auth guards & agent feed integration", () => {
   const prevAgentKey = process.env.AGENT_API_KEY;
@@ -30,9 +30,17 @@ describe("auth guards & agent feed integration", () => {
     expect(verifyCronSecret("Bearer bad")).toBe(false);
   });
 
-  it("returns empty candidates when DB is not configured and builds valid RSS XML", async () => {
-    const candidates = await getAgentCandidates(3);
+  it("returns empty candidates & context when DB is not configured and builds valid RSS XML", async () => {
+    const [candidates, context] = await Promise.all([
+      getAgentCandidates(3),
+      getAgentMatchContext(),
+    ]);
     expect(candidates).toEqual([]);
+    expect(context).toEqual({
+      top_standings: [],
+      upcoming_matches: [],
+      recent_results: [],
+    });
 
     const xml = buildRssXml(
       [
