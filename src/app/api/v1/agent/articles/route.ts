@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { verifyAgentApiKey } from "@/lib/auth/guards";
-import { hashSourceUrl, slugifyTitle } from "@/services/rss-aggregator";
+import { hashSourceUrl, htmlToParagraphs, slugifyTitle, stripHtml } from "@/services/rss-aggregator";
 
 const createAgentArticleSchema = z.object({
   title: z.string().trim().min(5).max(200),
@@ -74,8 +74,8 @@ export async function POST(req: NextRequest) {
     await db.insert(schema.articles).values({
       slug,
       title: parsed.data.title,
-      excerpt: parsed.data.excerpt,
-      content: parsed.data.content,
+      excerpt: stripHtml(parsed.data.excerpt),
+      content: htmlToParagraphs(parsed.data.content),
       imageUrl: parsed.data.imageUrl ?? null,
       sourceName: "AI Agent",
       sourceUrl: canonicalSourceUrl,

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   hashSourceUrl,
+  htmlToParagraphs,
   parseRssXml,
   slugifyTitle,
   stripHtml,
@@ -10,6 +11,11 @@ describe("rss-aggregator helpers", () => {
   it("strips HTML and script tags safely", () => {
     const raw = `<p>Persib <strong>menang</strong><script>alert(1)</script> 2-0!</p>`;
     expect(stripHtml(raw)).toBe("Persib menang 2-0!");
+  });
+
+  it("converts HTML <p> and <br> blocks into clean paragraphs", () => {
+    const raw = `<p>1-2 di Bernabeu!<br>Alaves menang.</p><p>Sumber: CNN Indonesia</p>`;
+    expect(htmlToParagraphs(raw)).toBe("1-2 di Bernabeu!\n\nAlaves menang.\n\nSumber: CNN Indonesia");
   });
 
   it("generates deterministic MD5 hash for deduplication", () => {

@@ -5,6 +5,7 @@ import { ExternalLink } from "lucide-react";
 import { CommentSection } from "@/components/CommentSection";
 import { ArticleCard } from "@/components/ArticleCard";
 import { getArticleBySlug, getPublishedArticles } from "@/services/news-service";
+import { htmlToParagraphs, stripHtml } from "@/services/rss-aggregator";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +74,7 @@ export default async function ArticleDetailPage({
             className="mt-4 border-l-2 border-black pl-4 text-lg leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            {article.excerpt}
+            {stripHtml(article.excerpt)}
           </p>
 
           {article.imageUrl && (
@@ -88,9 +89,11 @@ export default async function ArticleDetailPage({
           )}
 
           <div className="space-y-5 text-[17px] leading-[1.78] text-black">
-            {article.content.split(/\n+/).map((para, i) => (
-              <p key={i}>{para}</p>
-            ))}
+            {htmlToParagraphs(article.content)
+              .split(/\n+/)
+              .map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
           </div>
 
           <div

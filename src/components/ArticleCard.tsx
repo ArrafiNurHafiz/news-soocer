@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ArticleView } from "@/services/news-service";
+import { stripHtml } from "@/services/rss-aggregator";
 
 interface ArticleCardProps {
   article: ArticleView;
@@ -49,7 +50,7 @@ export function ArticleCard({ article, variant = "grid", index }: ArticleCardPro
               className="mt-3 max-w-2xl text-base leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
-              {article.excerpt}
+              {stripHtml(article.excerpt)}
             </p>
           </div>
         </Link>
@@ -122,7 +123,7 @@ export function ArticleCard({ article, variant = "grid", index }: ArticleCardPro
             className="mt-2 line-clamp-2 text-sm leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            {article.excerpt}
+            {stripHtml(article.excerpt)}
           </p>
         </div>
       </Link>
