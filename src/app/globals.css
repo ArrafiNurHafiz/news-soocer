@@ -1,34 +1,91 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #F8FAFC;
-  --bg-surface: #FFFFFF;
-  --bg-header: #0F172A;
-  --bg-subtle: #F1F5F9;
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
-  --text-on-dark: #F8FAFC;
-  --brand-primary: #059669;
-  --brand-primary-hover: #047857;
-  --accent-live: #DC2626;
-  --accent-warning: #D97706;
-  --border-default: #E2E8F0;
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
-  --shadow-elevated: 0 10px 25px rgba(15, 23, 42, 0.10);
+  --surface-primary: #ffffff;
+  --surface-secondary: #f9f9f9;
+  --surface-tertiary: #f0f0f0;
+  --surface-neutral-primary: #fdfcf3;
+  --surface-neutral-alert: #fdfbe4;
+  --surface-inverted: #000000;
+  --surface-inverted-soft: #2a2929;
+
+  --text-primary: #000000;
+  --text-secondary: #6e6e6e;
+  --text-tertiary: #b3b3b3;
+  --text-on-dark: #ffffff;
+
+  --brand-yellow: #ffc500;
+  --brand-yellow-hover: #ffd400;
+  --brand-salmon: #f07060;
+  --accent-live: #e10912;
+  --accent-pitch: #019949;
+
+  --border-primary: #000000;
+  --border-secondary: #d9d9d9;
+
+  /* Backward-compatible aliases */
+  --bg-canvas: var(--surface-primary);
+  --bg-surface: var(--surface-primary);
+  --bg-header: var(--surface-inverted);
+  --bg-subtle: var(--surface-secondary);
+  --text-muted: var(--text-secondary);
+  --brand-primary: var(--surface-inverted);
+  --border-default: var(--border-secondary);
+  --shadow-card: none;
 }
 
 body {
-  background-color: var(--bg-canvas);
+  background-color: var(--surface-primary);
   color: var(--text-primary);
-  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3, .font-display {
-  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+h1, h2, h3, .font-serif-editorial {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+}
+
+.font-ui {
+  font-family: var(--font-sans), "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 .tabular-nums {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes monocleFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-editorial {
+  animation: monocleFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.editorial-link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0% 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 0.25s ease-in-out, color 0.2s ease-in-out;
+}
+
+.group:hover .editorial-link-underline,
+.editorial-link-underline:hover {
+  background-size: 100% 1px;
+}
+
+.editorial-img-zoom {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .editorial-img-zoom {
+  transform: scale(1.03);
 }

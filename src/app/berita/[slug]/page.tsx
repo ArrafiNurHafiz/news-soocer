@@ -46,18 +46,18 @@ export default async function ArticleDetailPage({
   const relatedFiltered = related.filter((a) => a.slug !== article.slug).slice(0, 4);
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 animate-editorial">
       <article className="lg:col-span-8">
-        <div className="mx-auto max-w-[720px]">
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-medium">
+        <div className="mx-auto max-w-[740px]">
+          <div className="mb-4 flex flex-wrap items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.1em]">
             <Link
               href={`/liga/${article.leagueSlug}`}
-              className="rounded-[6px] px-2.5 py-1 font-semibold text-white"
-              style={{ backgroundColor: "var(--brand-primary)" }}
+              className="px-2.5 py-1 text-black"
+              style={{ backgroundColor: "var(--brand-yellow)" }}
             >
               {article.leagueName}
             </Link>
-            <span style={{ color: "var(--text-muted)" }}>
+            <span style={{ color: "var(--text-secondary)" }}>
               {new Date(article.publishedAt).toLocaleString("id-ID", {
                 dateStyle: "long",
                 timeStyle: "short",
@@ -65,16 +65,19 @@ export default async function ArticleDetailPage({
             </span>
           </div>
 
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold leading-tight">
+          <h1 className="font-serif-editorial text-3xl sm:text-5xl font-semibold leading-[1.1] tracking-[-0.02em] text-black">
             {article.title}
           </h1>
 
-          <p className="mt-3 text-base font-medium" style={{ color: "var(--text-secondary)" }}>
+          <p
+            className="mt-4 border-l-2 border-black pl-4 text-lg leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
             {article.excerpt}
           </p>
 
           {article.imageUrl && (
-            <div className="my-6 aspect-video overflow-hidden rounded-[14px] bg-slate-200">
+            <div className="my-7 aspect-video overflow-hidden bg-neutral-100">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={article.imageUrl}
@@ -84,25 +87,27 @@ export default async function ArticleDetailPage({
             </div>
           )}
 
-          <div className="space-y-4 text-base leading-[1.7]" style={{ color: "var(--text-primary)" }}>
+          <div className="space-y-5 text-[17px] leading-[1.78] text-black">
             {article.content.split(/\n+/).map((para, i) => (
               <p key={i}>{para}</p>
             ))}
           </div>
 
           <div
-            className="mt-8 flex items-center justify-between rounded-[10px] border p-4 text-xs sm:text-sm"
-            style={{ backgroundColor: "var(--bg-subtle)", borderColor: "var(--border-default)" }}
+            className="mt-10 flex items-center justify-between border-y py-4 text-xs uppercase tracking-[0.08em]"
+            style={{
+              backgroundColor: "var(--surface-neutral-primary)",
+              borderColor: "var(--border-secondary)",
+            }}
           >
             <span>
-              Sumber: <strong>{article.sourceName}</strong>
+              Sumber: <strong className="text-black">{article.sourceName}</strong>
             </span>
             <a
               href={article.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold hover:underline"
-              style={{ color: "var(--brand-primary)" }}
+              className="inline-flex items-center gap-1 font-semibold text-black editorial-link-underline"
             >
               Baca Sumber Asli
               <ExternalLink className="h-3.5 w-3.5" />
@@ -114,18 +119,13 @@ export default async function ArticleDetailPage({
       </article>
 
       <aside className="lg:col-span-4">
-        <div
-          className="rounded-[14px] border p-4"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-default)",
-            boxShadow: "var(--shadow-card)",
-          }}
-        >
-          <h2 className="mb-2 font-display text-lg font-bold">Berita Terkait</h2>
+        <div className="border-t-2 border-black pt-4">
+          <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.12em] text-black">
+            Berita Terkait
+          </h2>
           <div>
-            {relatedFiltered.map((item) => (
-              <ArticleCard key={item.id} article={item} variant="compact" />
+            {relatedFiltered.map((item, idx) => (
+              <ArticleCard key={item.id} article={item} variant="compact" index={idx} />
             ))}
           </div>
         </div>
