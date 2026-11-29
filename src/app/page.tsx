@@ -5,13 +5,13 @@ import { StandingsTable } from "@/components/StandingsTable";
 import { getPublishedArticles } from "@/services/news-service";
 import { getMatches, getStandings } from "@/services/match-service";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [articles, matches, standings] = await Promise.all([
     getPublishedArticles({ limit: 12 }),
     getMatches(),
-    getStandings("liga-1-indonesia"),
+    getStandings("premier-league"),
   ]);
 
   const headline = articles.find((a) => a.isHeadline) ?? articles[0];
@@ -78,7 +78,7 @@ export default async function HomePage() {
         <section aria-labelledby="standings-widget">
           <div className="mb-3 flex items-center justify-between">
             <h2 id="standings-widget" className="font-display text-lg font-bold">
-              Klasemen Liga 1
+              Klasemen Premier League
             </h2>
             <Link
               href="/klasemen"

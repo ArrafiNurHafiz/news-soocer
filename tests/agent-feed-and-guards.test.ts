@@ -5,15 +5,18 @@ import { buildRssXml, getAgentCandidates } from "@/services/agent-feed";
 describe("auth guards & agent feed integration", () => {
   const prevAgentKey = process.env.AGENT_API_KEY;
   const prevCronSecret = process.env.CRON_SECRET;
+  const prevDbUrl = process.env.DATABASE_URL;
 
   beforeEach(() => {
     process.env.AGENT_API_KEY = "test-agent-secret-123";
     process.env.CRON_SECRET = "test-cron-secret-456";
+    delete process.env.DATABASE_URL;
   });
 
   afterEach(() => {
     process.env.AGENT_API_KEY = prevAgentKey;
     process.env.CRON_SECRET = prevCronSecret;
+    if (prevDbUrl) process.env.DATABASE_URL = prevDbUrl;
   });
 
   it("validates AGENT_API_KEY with Bearer token and rejects invalid/missing", () => {
@@ -27,19 +30,28 @@ describe("auth guards & agent feed integration", () => {
     expect(verifyCronSecret("Bearer bad")).toBe(false);
   });
 
-  it("returns hermes-wb compatible candidates and valid RSS XML", async () => {
+  it("returns empty candidates when DB is not configured and builds valid RSS XML", async () => {
     const candidates = await getAgentCandidates(3);
-    expect(candidates.length).toBeGreaterThan(0);
-    expect(candidates[0]).toHaveProperty("id");
-    expect(candidates[0]).toHaveProperty("source");
-    expect(candidates[0]).toHaveProperty("url");
-    expect(candidates[0]).toHaveProperty("title");
-    expect(candidates[0]).toHaveProperty("body");
-    expect(candidates[0]).toHaveProperty("fetched_at");
+    expect(candidates).toEqual([]);
 
-    const xml = buildRssXml(candidates, "https://bola.vercel.app", "Garuda & Eropa Bola");
+    const xml = buildRssXml(
+      [
+        {
+          id: "hash-1",
+          source: "Antara",
+          url: "https://berita.rapydev.my.id/berita/timnas-indonesia",
+          title: "Timnas Indonesia Siap Bertanding",
+          body: "Skuad Garuda menjalani persiapan resmi.",
+          image_url: null,
+          league: "Liga 1 Indonesia",
+          fetched_at: "2026-11-29T03:00:00.000Z",
+        },
+      ],
+      "https://berita.rapydev.my.id",
+      "Raps News"
+    );
     expect(xml).toContain("<rss version=\"2.0\">");
-    expect(xml).toContain("Garuda &amp; Eropa Bola");
+    expect(xml).toContain("<title>Raps News</title>");
     expect(xml).toContain("<item>");
   });
 });

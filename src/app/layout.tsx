@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
-const siteName = process.env.NEXT_PUBLIC_SITE_NAME ?? "Garuda & Eropa Bola";
+const siteName = process.env.NEXT_PUBLIC_SITE_NAME ?? "Raps News";
 
 export const metadata: Metadata = {
   title: {

@@ -3,7 +3,7 @@ import { StandingsTable } from "@/components/StandingsTable";
 import { getLeagues, getPublishedArticles } from "@/services/news-service";
 import { getStandings } from "@/services/match-service";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function LeaguePage({
   params,

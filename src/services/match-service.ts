@@ -1,7 +1,6 @@
-import { asc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { StandingRow } from "@/db/schema";
-import { SEED_MATCHES, SEED_STANDINGS } from "@/db/seed-data";
 
 export interface MatchView {
   id: number;
@@ -17,11 +16,7 @@ export interface MatchView {
 
 export async function getMatches(leagueSlug?: string): Promise<MatchView[]> {
   const db = getDb();
-  if (!db) {
-    return leagueSlug
-      ? SEED_MATCHES.filter((m) => m.leagueSlug === leagueSlug)
-      : SEED_MATCHES;
-  }
+  if (!db) return [];
 
   const rows = await db
     .select({
@@ -37,14 +32,8 @@ export async function getMatches(leagueSlug?: string): Promise<MatchView[]> {
     })
     .from(schema.matchesCache)
     .innerJoin(schema.leagues, eq(schema.matchesCache.leagueId, schema.leagues.id))
-    .orderBy(asc(schema.matchesCache.kickoffAt))
+    .orderBy(desc(schema.matchesCache.kickoffAt))
     .limit(30);
-
-  if (rows.length === 0) {
-    return leagueSlug
-      ? SEED_MATCHES.filter((m) => m.leagueSlug === leagueSlug)
-      : SEED_MATCHES;
-  }
 
   const mapped: MatchView[] = rows.map((r) => ({
     id: r.id,
@@ -61,11 +50,9 @@ export async function getMatches(leagueSlug?: string): Promise<MatchView[]> {
   return leagueSlug ? mapped.filter((m) => m.leagueSlug === leagueSlug) : mapped;
 }
 
-export async function getStandings(leagueSlug = "liga-1-indonesia"): Promise<StandingRow[]> {
+export async function getStandings(leagueSlug = "premier-league"): Promise<StandingRow[]> {
   const db = getDb();
-  if (!db) {
-    return SEED_STANDINGS[leagueSlug] ?? SEED_STANDINGS["liga-1-indonesia"] ?? [];
-  }
+  if (!db) return [];
 
   const rows = await db
     .select({ payloadJson: schema.standingsCache.payloadJson })
@@ -74,84 +61,136 @@ export async function getStandings(leagueSlug = "liga-1-indonesia"): Promise<Sta
     .where(eq(schema.leagues.slug, leagueSlug))
     .limit(1);
 
-  if (!rows[0]) {
-    return SEED_STANDINGS[leagueSlug] ?? SEED_STANDINGS["liga-1-indonesia"] ?? [];
-  }
-  return rows[0].payloadJson;
+  return rows[0]?.payloadJson ?? [];
+}
+
+function mapEspnState(state?: string): "SCHEDULED" | "LIVE" | "FINISHED" {
+  if (state === "in") return "LIVE";
+  if (state === "post") return "FINISHED";
+  return "SCHEDULED";
 }
 
 export async function syncLeaguesAndMatches(): Promise<{
   synced: boolean;
-  message: string;
+  matchesUpdated: number;
+  standingsUpdated: number;
 }> {
   const db = getDb();
-  const apiKey = process.env.FOOTBALL_DATA_API_KEY;
   if (!db) {
-    return { synced: false, message: "DATABASE_URL not configured" };
-  }
-  if (!apiKey) {
-    await db.insert(schema.cronLogs).values({
-      jobName: "sync_matches",
-      status: "partial",
-      itemsProcessed: 0,
-      errorMessage: "FOOTBALL_DATA_API_KEY not set; using cached/seed data",
-    });
-    return { synced: false, message: "FOOTBALL_DATA_API_KEY not set" };
+    return { synced: false, matchesUpdated: 0, standingsUpdated: 0 };
   }
 
   const leagues = await db.select().from(schema.leagues);
-  let updated = 0;
+  let matchesUpdated = 0;
+  let standingsUpdated = 0;
 
   for (const league of leagues) {
-    if (!league.externalApiId || league.externalApiId.startsWith("id-")) continue;
+    if (!league.externalApiId) continue;
+
+    // 1. Real Scoreboard from ESPN Public API
     try {
-      const res = await fetch(
-        `https://api.football-data.org/v4/competitions/${league.externalApiId}/standings`,
-        {
-          headers: { "X-Auth-Token": apiKey },
-          signal: AbortSignal.timeout(5000),
-        }
+      const sbRes = await fetch(
+        `https://site.api.espn.com/apis/site/v2/sports/soccer/${league.externalApiId}/scoreboard`,
+        { signal: AbortSignal.timeout(5000) }
       );
-      if (!res.ok) continue;
-      const data = (await res.json()) as {
-        season?: { startDate?: string };
-        standings?: Array<{
-          type?: string;
-          table?: Array<{
-            position: number;
-            team: { name: string };
-            playedGames: number;
-            won: number;
-            draw: number;
-            lost: number;
-            goalDifference: number;
-            points: number;
+      if (sbRes.ok) {
+        const sbData = (await sbRes.json()) as {
+          events?: Array<{
+            id: string;
+            date: string;
+            status?: { type?: { state?: string } };
+            competitions?: Array<{
+              competitors?: Array<{
+                homeAway?: string;
+                score?: string;
+                team?: { shortDisplayName?: string; displayName?: string };
+              }>;
+            }>;
           }>;
-        }>;
-      };
-      const totalTable = data.standings?.find((s) => s.type === "TOTAL")?.table;
-      if (!totalTable) continue;
+        };
 
-      const payload: StandingRow[] = totalTable.map((row) => ({
-        position: row.position,
-        team: row.team.name,
-        played: row.playedGames,
-        won: row.won,
-        draw: row.draw,
-        lost: row.lost,
-        goalDiff: row.goalDifference,
-        points: row.points,
-      }));
-      const season = data.season?.startDate?.slice(0, 4) ?? "2026";
+        for (const ev of (sbData.events ?? []).slice(0, 10)) {
+          const comp = ev.competitions?.[0];
+          const home = comp?.competitors?.find((c) => c.homeAway === "home");
+          const away = comp?.competitors?.find((c) => c.homeAway === "away");
+          if (!home || !away) continue;
 
-      await db
-        .insert(schema.standingsCache)
-        .values({ leagueId: league.id, season, payloadJson: payload })
-        .onConflictDoUpdate({
-          target: [schema.standingsCache.leagueId, schema.standingsCache.season],
-          set: { payloadJson: payload, updatedAt: new Date() },
-        });
-      updated += 1;
+          const status = mapEspnState(ev.status?.type?.state);
+          const homeScore = status === "SCHEDULED" ? null : Number(home.score ?? 0);
+          const awayScore = status === "SCHEDULED" ? null : Number(away.score ?? 0);
+
+          await db
+            .insert(schema.matchesCache)
+            .values({
+              leagueId: league.id,
+              externalMatchId: `espn-${ev.id}`,
+              homeTeam: home.team?.shortDisplayName ?? home.team?.displayName ?? "Home",
+              awayTeam: away.team?.shortDisplayName ?? away.team?.displayName ?? "Away",
+              homeScore: Number.isFinite(homeScore) ? homeScore : null,
+              awayScore: Number.isFinite(awayScore) ? awayScore : null,
+              status,
+              kickoffAt: new Date(ev.date),
+            })
+            .onConflictDoUpdate({
+              target: schema.matchesCache.externalMatchId,
+              set: {
+                homeScore: Number.isFinite(homeScore) ? homeScore : null,
+                awayScore: Number.isFinite(awayScore) ? awayScore : null,
+                status,
+                updatedAt: new Date(),
+              },
+            });
+          matchesUpdated += 1;
+        }
+      }
+    } catch {
+      // Keep existing cache on individual competition failure
+    }
+
+    // 2. Real Standings from ESPN Public API
+    try {
+      const stRes = await fetch(
+        `https://site.api.espn.com/apis/v2/sports/soccer/${league.externalApiId}/standings`,
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (stRes.ok) {
+        const stData = (await stRes.json()) as {
+          children?: Array<{
+            standings?: {
+              entries?: Array<{
+                team?: { shortDisplayName?: string; displayName?: string };
+                stats?: Array<{ name?: string; value?: number }>;
+              }>;
+            };
+          }>;
+        };
+        const entries = stData.children?.[0]?.standings?.entries ?? [];
+        if (entries.length > 0) {
+          const payload: StandingRow[] = entries.map((entry, idx) => {
+            const stat = (name: string) =>
+              entry.stats?.find((s) => s.name === name)?.value ?? 0;
+            return {
+              position: stat("rank") || idx + 1,
+              team: entry.team?.shortDisplayName ?? entry.team?.displayName ?? "Club",
+              played: stat("gamesPlayed"),
+              won: stat("wins"),
+              draw: stat("ties"),
+              lost: stat("losses"),
+              goalDiff: stat("pointDifferential"),
+              points: stat("points"),
+            };
+          });
+
+          await db
+            .insert(schema.standingsCache)
+            .values({ leagueId: league.id, season: "2026", payloadJson: payload })
+            .onConflictDoUpdate({
+              target: [schema.standingsCache.leagueId, schema.standingsCache.season],
+              set: { payloadJson: payload, updatedAt: new Date() },
+            });
+          standingsUpdated += 1;
+        }
+      }
     } catch {
       // Keep existing cache on individual competition failure
     }
@@ -160,8 +199,8 @@ export async function syncLeaguesAndMatches(): Promise<{
   await db.insert(schema.cronLogs).values({
     jobName: "sync_matches",
     status: "success",
-    itemsProcessed: updated,
+    itemsProcessed: matchesUpdated + standingsUpdated,
   });
 
-  return { synced: true, message: `Updated ${updated} league standings` };
+  return { synced: true, matchesUpdated, standingsUpdated };
 }

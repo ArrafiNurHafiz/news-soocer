@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { buildRssXml, getAgentCandidates } from "@/services/agent-feed";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const siteName = process.env.NEXT_PUBLIC_SITE_NAME ?? "Garuda & Eropa Bola";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://berita.rapydev.my.id";
+  const siteName = process.env.NEXT_PUBLIC_SITE_NAME ?? "Raps News";
   const items = await getAgentCandidates(20);
   const xml = buildRssXml(items, siteUrl, siteName);
 

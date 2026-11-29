@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { SEED_ARTICLES, SEED_LEAGUES } from "@/db/seed-data";
+import { REAL_LEAGUES } from "@/db/seed-data";
 
 export interface ArticleView {
   id: number;
@@ -27,11 +27,11 @@ export interface LeagueView {
 export async function getLeagues(): Promise<LeagueView[]> {
   const db = getDb();
   if (!db) {
-    return SEED_LEAGUES.map(({ id, name, slug, country }) => ({ id, name, slug, country }));
+    return REAL_LEAGUES.map(({ id, name, slug, country }) => ({ id, name, slug, country }));
   }
   const rows = await db.select().from(schema.leagues);
   if (rows.length === 0) {
-    return SEED_LEAGUES.map(({ id, name, slug, country }) => ({ id, name, slug, country }));
+    return REAL_LEAGUES.map(({ id, name, slug, country }) => ({ id, name, slug, country }));
   }
   return rows.map(({ id, name, slug, country }) => ({ id, name, slug, country }));
 }
@@ -43,20 +43,7 @@ export async function getPublishedArticles(options?: {
 }): Promise<ArticleView[]> {
   const limit = options?.limit ?? 20;
   const db = getDb();
-
-  if (!db) {
-    let items = [...SEED_ARTICLES];
-    if (options?.leagueSlug) {
-      items = items.filter((a) => a.leagueSlug === options.leagueSlug);
-    }
-    if (options?.query) {
-      const q = options.query.toLowerCase();
-      items = items.filter(
-        (a) => a.title.toLowerCase().includes(q) || a.excerpt.toLowerCase().includes(q)
-      );
-    }
-    return items.slice(0, limit);
-  }
+  if (!db) return [];
 
   const conditions = [eq(schema.articles.status, "published")];
   if (options?.leagueSlug) {
@@ -92,10 +79,6 @@ export async function getPublishedArticles(options?: {
     .orderBy(desc(schema.articles.publishedAt))
     .limit(limit);
 
-  if (rows.length === 0 && !options?.query && !options?.leagueSlug) {
-    return SEED_ARTICLES.slice(0, limit);
-  }
-
   return rows.map((r) => ({
     id: r.id,
     slug: r.slug,
@@ -114,9 +97,7 @@ export async function getPublishedArticles(options?: {
 
 export async function getArticleBySlug(slug: string): Promise<ArticleView | null> {
   const db = getDb();
-  if (!db) {
-    return SEED_ARTICLES.find((a) => a.slug === slug) ?? null;
-  }
+  if (!db) return null;
 
   const rows = await db
     .select({
@@ -138,9 +119,7 @@ export async function getArticleBySlug(slug: string): Promise<ArticleView | null
     .where(and(eq(schema.articles.slug, slug), eq(schema.articles.status, "published")))
     .limit(1);
 
-  if (!rows[0]) {
-    return SEED_ARTICLES.find((a) => a.slug === slug) ?? null;
-  }
+  if (!rows[0]) return null;
 
   const r = rows[0];
   return {

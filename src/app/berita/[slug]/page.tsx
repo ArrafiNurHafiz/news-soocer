@@ -6,7 +6,7 @@ import { CommentSection } from "@/components/CommentSection";
 import { ArticleCard } from "@/components/ArticleCard";
 import { getArticleBySlug, getPublishedArticles } from "@/services/news-service";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,

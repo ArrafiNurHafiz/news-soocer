@@ -1,6 +1,5 @@
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { SEED_ARTICLES } from "@/db/seed-data";
 
 export interface AgentCandidate {
   id: string;
@@ -24,21 +23,9 @@ function escapeXml(value: string): string {
 
 export async function getAgentCandidates(limit = 10): Promise<AgentCandidate[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://berita.rapydev.my.id").replace(/\/$/, "");
   const db = getDb();
-
-  if (!db) {
-    return SEED_ARTICLES.slice(0, safeLimit).map((a) => ({
-      id: `seed-${a.id}`,
-      source: a.sourceName,
-      url: `${siteUrl}/berita/${a.slug}`,
-      title: a.title,
-      body: a.content.slice(0, 6000),
-      image_url: a.imageUrl,
-      league: a.leagueName,
-      fetched_at: a.publishedAt,
-    }));
-  }
+  if (!db) return [];
 
   const rows = await db
     .select({
@@ -94,7 +81,7 @@ export function buildRssXml(
 <channel>
   <title>${escapeXml(siteName)}</title>
   <link>${escapeXml(cleanSiteUrl)}</link>
-  <description>Portal Berita Sepakbola Liga Indonesia &amp; Eropa</description>
+  <description>Portal Berita Sepakbola Liga Indonesia &amp; Eropa — Real &amp; Realtime</description>
   <language>id-ID</language>
 ${itemXml}
 </channel>

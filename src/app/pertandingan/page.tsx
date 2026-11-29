@@ -1,7 +1,7 @@
 import { MatchScoreCard } from "@/components/MatchScoreCard";
 import { getMatches } from "@/services/match-service";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function MatchesPage() {
   const matches = await getMatches();
