@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AdScripts } from "@/components/AdScripts";
+import { AdPlacements } from "@/components/AdSlot";
 import { getLeagues } from "@/services/news-service";
 
 const serif = Newsreader({
@@ -48,6 +49,7 @@ export default async function RootLayout({
         <Navbar siteName={siteName} leagues={leagues} />
         <main className="flex-1 mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           {children}
+          <AdPlacements />
         </main>
         <Footer siteName={siteName} leagues={leagues} />
         <AdScripts />

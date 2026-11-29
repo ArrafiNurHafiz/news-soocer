@@ -3,21 +3,19 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-const AD_SCRIPTS = [
+const GLOBAL_AD_SCRIPTS = [
   {
     id: "ad-script-popunder",
-    src: "https://afders.org/1/6c83601b4b7b45c9e59946b0955d0aa5",
+    src: "https://afders.org/1/ab2187872caaa8260a6cd78cc03fb1c7",
   },
   {
-    id: "ad-script-banner",
-    src: "https://bicea.org/14/c39dc8cc18507cfb03feca970b5ce275",
+    id: "ad-script-socialbar",
+    src: "https://bicea.org/14/1b9271958aa3d2896fa959e825e5a3c2",
   },
 ] as const;
 
 /**
- * Menyuntikkan skrip iklan langsung ke dalam container di <body> setelah hidrasi.
- * Menghindari hoisting <script async> oleh React 19 ke <head>, karena skrip iklan
- * memakai document.currentScript & insertBefore untuk merender elemen di DOM.
+ * Menyuntikkan skrip iklan global (popunder & socialbar) ke dalam <body> setelah hidrasi.
  */
 export function AdScripts() {
   const pathname = usePathname();
@@ -28,7 +26,7 @@ export function AdScripts() {
     const container = containerRef.current;
     if (!container) return;
 
-    for (const item of AD_SCRIPTS) {
+    for (const item of GLOBAL_AD_SCRIPTS) {
       if (document.getElementById(item.id)) continue;
 
       const script = document.createElement("script");
