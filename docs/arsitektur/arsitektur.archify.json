@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Portal Berita Sepakbola (Full Vercel + Integrasi AI Agent FB)",
+    "output": "docs/arsitektur/arsitektur.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "reader",
+      "type": "external",
+      "label": "Pembaca & Admin",
+      "sublabel": "Browser / Mobile"
+    },
+    {
+      "id": "portal",
+      "type": "frontend",
+      "label": "Next.js Portal & CMS",
+      "sublabel": "App Router SSR/ISR + Tailwind"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API & Auth Layer",
+      "sublabel": "Route Handlers + Auth.js RBAC",
+      "tag": "API Key & Cron Secret"
+    },
+    {
+      "id": "aggregator",
+      "type": "backend",
+      "label": "Aggregator & Sync Service",
+      "sublabel": "RSS Parser + Match Sync"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL Serverless",
+      "sublabel": "Articles, Leagues, Cache, Comments"
+    },
+    {
+      "id": "rss",
+      "type": "external",
+      "label": "RSS & Football API",
+      "sublabel": "Berita Liga ID & Eropa + Skor"
+    },
+    {
+      "id": "llm",
+      "type": "cloud",
+      "label": "LLM API (Opsional)",
+      "sublabel": "Ringkasan & Parafrase SEO"
+    },
+    {
+      "id": "hermes",
+      "type": "external",
+      "label": "AI Agent FB (hermes-wb)",
+      "sublabel": "news-autoposter -> Facebook"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Vercel Platform (Full Hosting + Cron)",
+      "wraps": ["portal", "api", "aggregator", "db"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "reader-to-portal",
+      "from": "reader",
+      "to": "portal",
+      "label": "HTTPS Baca / Komentar / CMS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "portal-to-api",
+      "from": "portal",
+      "to": "api",
+      "label": "Mutasi Komentar & CMS"
+    },
+    {
+      "id": "portal-to-db",
+      "from": "portal",
+      "to": "db",
+      "label": "SSR/ISR Read"
+    },
+    {
+      "id": "api-to-aggregator",
+      "from": "api",
+      "to": "aggregator",
+      "label": "Vercel Cron Trigger",
+      "variant": "dashed"
+    },
+    {
+      "id": "agg-to-rss",
+      "from": "aggregator",
+      "to": "rss",
+      "label": "Fetch RSS & Skor/Klasemen"
+    },
+    {
+      "id": "agg-to-llm",
+      "from": "aggregator",
+      "to": "llm",
+      "label": "Ringkas Artikel",
+      "variant": "dashed"
+    },
+    {
+      "id": "agg-to-db",
+      "from": "aggregator",
+      "to": "db",
+      "label": "Simpan Artikel & Cache"
+    },
+    {
+      "id": "api-to-db",
+      "from": "api",
+      "to": "db",
+      "label": "Query Kandidat & Komentar"
+    },
+    {
+      "id": "hermes-to-api",
+      "from": "hermes",
+      "to": "api",
+      "label": "GET /api/v1/agent/candidates + /feed.xml",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Portal Publik & CMS",
+      "items": [
+        "Berita Liga Indonesia & Eropa (SSR/ISR + OpenGraph SEO)",
+        "Jadwal, hasil laga, klasemen liga, pencarian, dan komentar Auth.js",
+        "Panel CMS /admin untuk kurasi artikel, RSS, dan moderasi"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Agregator Otomatis (Vercel Cron)",
+      "items": [
+        "Pull RSS berkala, deduplikasi URL, optional ringkasan LLM",
+        "Sinkronisasi jadwal & klasemen ke cache PostgreSQL",
+        "Zero external queue overhead"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Integrasi AI Agent FB (hermes-wb)",
+      "items": [
+        "Endpoint /api/v1/agent/candidates dilindungi AGENT_API_KEY",
+        "Format JSON kompatibel dengan news-autoposter di hermes-wb",
+        "Serta RSS /feed.xml untuk distribusi otomatis ke Facebook"
+      ]
+    }
+  ]
+}

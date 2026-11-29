@@ -1,0 +1,140 @@
+{
+  "project": "portal-berita-sepakbola",
+  "version": "1.0.0",
+  "updated": "2026-11-29",
+  "prd_ref": "PRD.md@v1.0",
+  "tech_stack": {
+    "frontend": ["Next.js (App Router)", "React", "TypeScript", "Tailwind CSS", "lucide-react"],
+    "backend": ["Next.js Route Handlers (Serverless)", "Auth.js (NextAuth v5)", "Drizzle ORM / Prisma", "Zod", "Vercel Cron Jobs"],
+    "database": ["PostgreSQL Serverless (Neon / Supabase)"],
+    "infra": ["Vercel (Full Hosting, Edge/Serverless, Cron)", "External: Football Data API, RSS Feeds, LLM API, hermes-wb FB Agent"]
+  },
+  "layers": [
+    {
+      "id": "ui",
+      "name": "Portal & CMS UI Layer",
+      "folders": ["src/app", "src/components"],
+      "depends_on": ["services", "auth"]
+    },
+    {
+      "id": "api",
+      "name": "API, Cron & Agent Integration Layer",
+      "folders": ["src/app/api"],
+      "depends_on": ["services", "auth"]
+    },
+    {
+      "id": "services",
+      "name": "Domain & Aggregator Services",
+      "folders": ["src/services"],
+      "depends_on": ["db"]
+    },
+    {
+      "id": "auth",
+      "name": "Authentication & RBAC",
+      "folders": ["src/lib/auth"],
+      "depends_on": ["db"]
+    },
+    {
+      "id": "db",
+      "name": "PostgreSQL Schema & Repositories",
+      "folders": ["src/db"],
+      "depends_on": []
+    }
+  ],
+  "modules": [
+    {
+      "id": "portal_ui",
+      "folder": "src/app",
+      "responsibility": "Halaman publik SSR/ISR (beranda, detail berita, liga, klub, jadwal, klasemen, pencarian) dan panel CMS /admin.",
+      "fr_refs": ["FR-001", "FR-002", "FR-003", "FR-004", "FR-007"],
+      "depends_on": ["news_service", "match_service", "auth_rbac"],
+      "exposes": ["Public Pages", "Admin CMS Pages"],
+      "agent_file": "src/app/agents.md"
+    },
+    {
+      "id": "ui_components",
+      "folder": "src/components",
+      "responsibility": "Komponen UI reusable berbasis design_system.md (ArticleCard, MatchScoreCard, StandingsTable, CommentSection).",
+      "fr_refs": ["FR-001", "FR-002", "FR-004", "FR-006"],
+      "depends_on": [],
+      "exposes": ["ArticleCard", "MatchScoreCard", "StandingsTable", "CommentSection"],
+      "agent_file": "src/components/agents.md"
+    },
+    {
+      "id": "api_routes",
+      "folder": "src/app/api",
+      "responsibility": "Endpoint publik (komentar, cari), admin CMS, Vercel Cron (/api/cron/*), dan integrasi AI Agent FB (/api/v1/agent/candidates, /feed.xml).",
+      "fr_refs": ["FR-003", "FR-005", "FR-006", "FR-007", "FR-008"],
+      "depends_on": ["aggregator_service", "match_service", "news_service", "auth_rbac"],
+      "exposes": ["GET /api/v1/agent/candidates", "GET /feed.xml", "POST /api/cron/aggregate", "POST /api/cron/sync-matches"],
+      "agent_file": "src/app/api/agents.md"
+    },
+    {
+      "id": "aggregator_service",
+      "folder": "src/services",
+      "responsibility": "Mengambil RSS Liga Indonesia & Eropa, deduplikasi URL, optional AI summary, dan sinkronisasi jadwal/klasemen Football API.",
+      "fr_refs": ["FR-004", "FR-005"],
+      "depends_on": ["postgres_db"],
+      "exposes": ["runRssAggregation()", "syncLeaguesAndMatches()"],
+      "agent_file": "src/services/agents.md"
+    },
+    {
+      "id": "auth_rbac",
+      "folder": "src/lib/auth",
+      "responsibility": "Autentikasi user via Auth.js serta proteksi RBAC (ADMIN/EDITOR/USER) dan verifikasi API Key untuk Cron & AI Agent.",
+      "fr_refs": ["FR-006", "FR-007", "FR-008"],
+      "depends_on": ["postgres_db"],
+      "exposes": ["requireAdmin()", "verifyAgentApiKey()", "verifyCronSecret()"],
+      "agent_file": "src/lib/auth/agents.md"
+    },
+    {
+      "id": "postgres_db",
+      "folder": "src/db",
+      "responsibility": "Schema PostgreSQL (users, leagues, clubs, rss_sources, articles, comments, matches_cache, standings_cache, cron_logs) dan query repository.",
+      "fr_refs": ["FR-001", "FR-002", "FR-003", "FR-004", "FR-005", "FR-006", "FR-007", "FR-008"],
+      "depends_on": [],
+      "exposes": ["db", "schema"],
+      "agent_file": "src/db/agents.md"
+    }
+  ],
+  "data_flows": [
+    { "from": "portal_ui", "to": "postgres_db", "description": "Baca berita SSR/ISR, klasemen, dan jadwal ter-cache" },
+    { "from": "api_routes", "to": "aggregator_service", "description": "Jalankan agregasi RSS & sinkronisasi skor via Vercel Cron" },
+    { "from": "aggregator_service", "to": "postgres_db", "description": "Simpan artikel baru, cache laga/klasemen, dan cron_logs" },
+    { "from": "api_routes", "to": "auth_rbac", "description": "Validasi session admin, CRON_SECRET, dan AGENT_API_KEY" },
+    { "from": "api_routes", "to": "postgres_db", "description": "Ekspor kandidat berita terbaru ke AI Agent FB (hermes-wb)" }
+  ],
+  "run_commands": {
+    "install": "npm install",
+    "dev": "npm run dev",
+    "test": "npm test",
+    "lint": "npm run lint",
+    "build": "npm run build"
+  },
+  "external_integrations": [
+    "RSS Feeds (Liga Indonesia & Eropa)",
+    "Football Data API (Jadwal & Klasemen)",
+    "LLM API (Opsional Ringkasan Berita)",
+    "AI Agent FB (hermes-wb / news-autoposter)"
+  ],
+  "decisions": [
+    {
+      "id": "ADR-001",
+      "title": "Next.js App Router + PostgreSQL Serverless untuk Full Vercel",
+      "reason": "Menyatukan portal SSR/ISR, API Routes, dan Vercel Cron dalam satu repo TypeScript yang native dengan deployment Vercel.",
+      "status": "accepted"
+    },
+    {
+      "id": "ADR-002",
+      "title": "Endpoint /api/v1/agent/candidates Kompatibel dengan hermes-wb",
+      "reason": "Hasil inspeksi news-autoposter/fetch_news.py di hermes-wb menunjukkan skema kandidat {id, source, url, title, body, fetched_at}. Menyediakan endpoint berformat sama (dilindungi API Key) plus /feed.xml membuat integrasi ke bot FB sangat mulus.",
+      "status": "accepted"
+    },
+    {
+      "id": "ADR-003",
+      "title": "Cache Jadwal & Klasemen di PostgreSQL",
+      "reason": "Menghindari rate-limit dan latensi API sepakbola eksternal saat traffic pembaca tinggi dengan menyinkronkan data via Cron ke tabel cache.",
+      "status": "accepted"
+    }
+  ]
+}

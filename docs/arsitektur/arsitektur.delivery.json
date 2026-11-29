@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "55f0c815-71bd-46aa-855d-044d3a6f748e",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/arrafi/Proyek/fb/docs/arsitektur/arsitektur.archify.json",
+  "output": "/home/arrafi/Proyek/fb/docs/arsitektur/arsitektur.html",
+  "specification": {
+    "sha256": "edef3100ad7e3bc342edcb92b239f9335a91e45210b7209a2fc85a38372a0152",
+    "bytes": 3896
+  },
+  "artifact": {
+    "sha256": "7fee549d738752f8ecf2ef96ee886ff3c3647cb158a5d03d3c4cbca05ab4765c",
+    "bytes": 943413
+  }
+}
