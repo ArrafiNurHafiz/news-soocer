@@ -23,3 +23,31 @@ export function verifyCronSecret(authHeader: string | null): boolean {
   const token = extractBearerToken(authHeader);
   return timingSafeTokenMatch(token, process.env.CRON_SECRET);
 }
+
+const TEST_TITLE_PATTERN = /\b(tes|test|dummy|contoh)\b/i;
+
+export function isTestLikeTitle(title: string): boolean {
+  return TEST_TITLE_PATTERN.test(title);
+}
+
+const AGENT_RATE_WINDOW_MS = 60 * 60 * 1000;
+const agentPublishTimestamps = new Map<string, number[]>();
+
+export function checkAgentRateLimit(
+  apiKey: string,
+  maxPerHour = 20,
+  now = Date.now()
+): { allowed: boolean; remaining: number } {
+  const keyHash = crypto.createHash("sha256").update(apiKey).digest("hex");
+  const cutoff = now - AGENT_RATE_WINDOW_MS;
+  const recent = (agentPublishTimestamps.get(keyHash) ?? []).filter((ts) => ts > cutoff);
+
+  if (recent.length >= maxPerHour) {
+    agentPublishTimestamps.set(keyHash, recent);
+    return { allowed: false, remaining: 0 };
+  }
+
+  recent.push(now);
+  agentPublishTimestamps.set(keyHash, recent);
+  return { allowed: true, remaining: maxPerHour - recent.length };
+}

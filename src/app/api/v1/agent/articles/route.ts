@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, count, eq, gte } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
-import { verifyAgentApiKey } from "@/lib/auth/guards";
+import {
+  checkAgentRateLimit,
+  extractBearerToken,
+  isTestLikeTitle,
+  verifyAgentApiKey,
+} from "@/lib/auth/guards";
 import { hashSourceUrl, htmlToParagraphs, slugifyTitle, stripHtml } from "@/services/rss-aggregator";
 
 const createAgentArticleSchema = z.object({
@@ -31,9 +36,28 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (isTestLikeTitle(parsed.data.title)) {
+    return NextResponse.json(
+      {
+        error: "Judul artikel terindikasi konten tes/dummy dan ditolak untuk tayang publik.",
+        code: "TEST_CONTENT_REJECTED",
+      },
+      { status: 422 }
+    );
+  }
+
   const db = getDb();
   if (!db) {
     return NextResponse.json({ error: "Database not configured" }, { status: 503 });
+  }
+
+  const token = extractBearerToken(req.headers.get("authorization")) ?? "default";
+  const inMemoryLimit = checkAgentRateLimit(token, 20);
+  if (!inMemoryLimit.allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded: max 20 articles per hour", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429 }
+    );
   }
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -55,6 +79,24 @@ export async function POST(req: NextRequest) {
           duplicate: true,
         },
         { status: 200 }
+      );
+    }
+
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    const [{ total: recentCount }] = await db
+      .select({ total: count() })
+      .from(schema.articles)
+      .where(
+        and(
+          eq(schema.articles.sourceName, "AI Agent"),
+          gte(schema.articles.createdAt, oneHourAgo)
+        )
+      );
+
+    if (recentCount >= 20) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded: max 20 articles per hour", code: "RATE_LIMIT_EXCEEDED" },
+        { status: 429 }
       );
     }
 
